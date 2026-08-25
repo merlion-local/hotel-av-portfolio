@@ -133,6 +133,7 @@ function ProjectCarousel({ content }: { content: PortfolioContent }) {
   const [activeProjectIndex, setActiveProjectIndex] = React.useState(0);
   const [activePhotoIndex, setActivePhotoIndex] = React.useState(0);
   const [photoWindowStart, setPhotoWindowStart] = React.useState(0);
+  const projectStageRef = React.useRef<HTMLElement | null>(null);
   const activeProject = content.projects[activeProjectIndex];
   const activePhoto = activeProject.gallery[activePhotoIndex] ?? activeProject.image;
 
@@ -142,10 +143,30 @@ function ProjectCarousel({ content }: { content: PortfolioContent }) {
     setPhotoWindowStart(0);
   }, [content]);
 
+  function scrollToProjectStage() {
+    window.requestAnimationFrame(() => {
+      const projectStage = projectStageRef.current;
+
+      if (!projectStage) {
+        return;
+      }
+
+      const stickyHeader = document.querySelector<HTMLElement>('.site-header');
+      const headerOffset = stickyHeader?.offsetHeight ?? 0;
+      const targetTop = projectStage.getBoundingClientRect().top + window.scrollY - headerOffset - 16;
+
+      window.scrollTo({
+        behavior: 'smooth',
+        top: Math.max(targetTop, 0),
+      });
+    });
+  }
+
   function selectProject(index: number) {
     setActiveProjectIndex(index);
     setActivePhotoIndex(0);
     setPhotoWindowStart(0);
+    scrollToProjectStage();
   }
 
   return (
@@ -176,6 +197,7 @@ function ProjectCarousel({ content }: { content: PortfolioContent }) {
         activePhotoIndex={activePhotoIndex}
         photoWindowStart={photoWindowStart}
         project={activeProject}
+        projectStageRef={projectStageRef}
         setActivePhotoIndex={setActivePhotoIndex}
         setPhotoWindowStart={setPhotoWindowStart}
       />
@@ -188,6 +210,7 @@ function ProjectStage({
   activePhotoIndex,
   photoWindowStart,
   project,
+  projectStageRef,
   setActivePhotoIndex,
   setPhotoWindowStart,
 }: {
@@ -195,6 +218,7 @@ function ProjectStage({
   activePhotoIndex: number;
   photoWindowStart: number;
   project: Project;
+  projectStageRef: React.RefObject<HTMLElement | null>;
   setActivePhotoIndex: (index: number) => void;
   setPhotoWindowStart: (index: number) => void;
 }) {
@@ -208,7 +232,7 @@ function ProjectStage({
   }
 
   return (
-    <article className="project-stage">
+    <article className="project-stage" ref={projectStageRef}>
       <div className="active-photo">
         <img src={activePhoto} alt={`${project.title} selected work`} />
       </div>
