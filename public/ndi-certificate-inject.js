@@ -76,19 +76,48 @@
     const grid = document.querySelector('.certificate-grid');
 
     if (!grid) {
-      return;
+      return false;
     }
 
     const copy = labels[getLanguage()];
-    grid.querySelectorAll('[data-ndi-certificate="true"]').forEach((item) => item.remove());
+    const existing = document.getElementById(CERT_ID);
+
+    if (existing) {
+      const title = existing.querySelector('.certificate-title');
+      const issuer = existing.querySelector('.certificate-issuer');
+      const image = existing.querySelector('img');
+
+      if (title) title.textContent = copy.title;
+      if (issuer) issuer.textContent = copy.issuer;
+      if (image) image.setAttribute('alt', copy.alt);
+
+      if (grid.firstElementChild !== existing) {
+        grid.prepend(existing);
+      }
+
+      return true;
+    }
+
     grid.prepend(buildCertificateCard(copy));
+    return true;
   }
 
-  const observer = new MutationObserver(() => injectCertificate());
+  function scheduleInjection() {
+    window.setTimeout(() => {
+      if (injectCertificate()) {
+        return;
+      }
+
+      window.setTimeout(injectCertificate, 500);
+    }, 0);
+  }
 
   function start() {
-    injectCertificate();
-    observer.observe(document.body, { childList: true, subtree: true });
+    scheduleInjection();
+
+    document.querySelectorAll('.language-toggle button').forEach((button) => {
+      button.addEventListener('click', () => window.setTimeout(injectCertificate, 100));
+    });
   }
 
   if (document.readyState === 'loading') {
